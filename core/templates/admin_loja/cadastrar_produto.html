@@ -1,0 +1,346 @@
+{% extends 'loja/base.html' %}
+{% load static %}
+
+{% block title %}{% if produto_edit %}Editar{% else %}Novo{% endif %} Produto — Admin Marilene{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Card principal */
+  .cp-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    padding: 2rem 2rem 1.5rem;
+    backdrop-filter: blur(10px);
+    max-width: 960px;
+    margin-left: 0;
+    margin-right: auto;
+    width: 100%;
+  }
+
+  /* Separador de seção */
+  .cp-section {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--pink-400);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 1.75rem 0 1.1rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .cp-section:first-of-type { margin-top: 0; }
+
+  /* Grid de campos */
+  .cp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .cp-grid.full { grid-template-columns: 1fr; }
+
+  /* Campo */
+  .cp-field { display: flex; flex-direction: column; gap: 5px; }
+  .cp-label {
+    font-size: 1.0rem; font-weight: 600;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .cp-label i { color: var(--pink-400); font-size: 0.85rem; }
+  .req { color: var(--pink-500); margin-left: 1px; }
+
+  /* Inputs — fundo sólido para garantir texto visível */
+  .cp-input, .cp-select, .cp-textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--glass-border);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+
+  /* Dark theme */
+  [data-theme="dark"] .cp-input,
+  [data-theme="dark"] .cp-select,
+  [data-theme="dark"] .cp-textarea {
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+  }
+
+  /* Light theme */
+  [data-theme="light"] .cp-input,
+  [data-theme="light"] .cp-select,
+  [data-theme="light"] .cp-textarea {
+    background: rgba(255,255,255,0.95);
+    color: #2d0045;
+  }
+
+  /* Opções do select sempre legíveis */
+  .cp-select option {
+    background: #2d0045;
+    color: #fff;
+  }
+  [data-theme="light"] .cp-select option {
+    background: #fff;
+    color: #2d0045;
+  }
+
+  .cp-input:focus, .cp-select:focus, .cp-textarea:focus {
+    border-color: var(--pink-500);
+    box-shadow: 0 0 0 3px rgba(233,30,140,0.15);
+  }
+
+  .cp-input::placeholder, .cp-textarea::placeholder { color: var(--text-muted); }
+
+  .cp-textarea { resize: vertical; min-height: 90px; }
+
+  /* Select com seta customizada */
+  .cp-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ff69b4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  /* Pills de destaque */
+  .destaque-group { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .destaque-option { cursor: pointer; }
+  .destaque-option input { display: none; }
+  .destaque-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 18px; border-radius: 99px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--text-secondary);
+    font-size: 0.83rem; font-weight: 500;
+    transition: all var(--transition); cursor: pointer;
+    user-select: none;
+  }
+  .destaque-option input:checked + .destaque-pill {
+    background: linear-gradient(135deg, var(--pink-500), var(--purple-500));
+    border-color: transparent; color: white;
+    box-shadow: 0 4px 14px rgba(233,30,140,0.3);
+  }
+
+  /* Upload */
+  .cp-upload {
+    display: block;
+    border: 1.5px dashed var(--glass-border);
+    border-radius: var(--radius-sm);
+    padding: 1.8rem 1rem;
+    text-align: center; cursor: pointer;
+    transition: all var(--transition);
+    background: var(--glass);
+  }
+  .cp-upload:hover, .cp-upload.dragover {
+    border-color: var(--pink-500);
+    background: rgba(233,30,140,0.05);
+  }
+  .cp-upload .u-icon { font-size: 1.8rem; color: var(--pink-400); display: block; margin-bottom: 6px; }
+  .cp-upload p { font-size: 0.83rem; color: var(--text-secondary); }
+  .cp-upload span { color: var(--pink-400); font-weight: 600; }
+  .cp-filename { font-size: 0.78rem; color: #4caf50; margin-top: 6px; display: none; }
+
+  .cp-img-current {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--glass); border: 1px solid var(--glass-border);
+    margin-bottom: 10px;
+    font-size: 0.82rem; color: var(--text-secondary);
+  }
+  .cp-img-current img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+
+  /* Ações */
+  .cp-actions { display: flex; gap: 12px; align-items: center; margin-top: 1.8rem; flex-wrap: wrap; }
+
+  /* Mensagens */
+  .cp-msg {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 16px; border-radius: var(--radius-sm);
+    font-size: 0.87rem; margin-bottom: 1.2rem;
+  }
+  .cp-msg.error   { background: rgba(255,100,100,0.1); border: 1px solid rgba(255,100,100,0.25); color: #ff6b6b; }
+  .cp-msg.success { background: rgba(76,175,80,0.1);   border: 1px solid rgba(76,175,80,0.25);   color: #4caf50; }
+
+  /* Botão voltar — pequeno e discreto */
+  .btn-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 99px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--text-secondary);
+    font-size: 0.82rem; font-weight: 500;
+    text-decoration: none; cursor: pointer;
+    transition: all var(--transition);
+  }
+  .btn-back:hover { border-color: var(--pink-400); color: var(--pink-400); }
+
+  @media (max-width: 600px) { .cp-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Loja</div>
+      <a href="{% url 'produtos_publicos' %}" class="admin-nav-item">
+        <i class="bi bi-shop nav-icon"></i> Ver Loja
+      </a>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Gestão</div>
+      <a href="{% url 'pedidos' %}" class="admin-nav-item">
+        <i class="bi bi-box-seam nav-icon"></i> Pedidos
+      </a>
+      <a href="{% url 'cadastrar_produto' %}" class="admin-nav-item active">
+        <i class="bi bi-plus-circle nav-icon"></i> Novo Produto
+      </a>
+      <a href="{% url 'admin_produtos' %}" class="admin-nav-item">
+        <i class="bi bi-grid nav-icon"></i> Produtos
+      </a>
+    </div>
+  </aside>
+
+  <div class="admin-content">
+
+    <!-- Cabeçalho compacto -->
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:1.6rem;">
+     
+      <div>
+        <h1 class="admin-title" style="margin-bottom:0;">
+          {% if produto_edit %}Editar Produto{% else %}Novo Produto{% endif %}
+        </h1>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for msg in messages %}
+      <div class="cp-msg {% if msg.tags == 'error' %}error{% else %}success{% endif %}">
+        <i class="bi {% if msg.tags == 'error' %}bi-exclamation-circle{% else %}bi-check-circle{% endif %}"></i>
+        {{ msg }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="ativo" value="on" />
+
+      <div class="cp-card">
+
+        <!-- Seção: Informações -->
+        <div class="cp-section"><i class="bi bi-info-circle"></i> Informações Básicas</div>
+
+        <div class="cp-grid full" style="margin-bottom:1rem;">
+          <div class="cp-field">
+            <label class="cp-label"><i class="bi bi-tag"></i> Nome <span class="req">*</span></label>
+            <input type="text" name="nome" class="cp-input"
+              placeholder="Ex: Batom Vermelho Clássico"
+              value="{{ produto_edit.nome|default:'' }}" required />
+          </div>
+        </div>
+
+        <div class="cp-grid" style="margin-bottom:1rem;">
+          <div class="cp-field">
+            <label class="cp-label"><i class="bi bi-grid-3x3-gap"></i> Categoria <span class="req">*</span></label>
+            <select name="categoria" class="cp-select" required>
+              <option value="" disabled {% if not produto_edit.categoria %}selected{% endif %}>Selecionar...</option>
+              <option value="maquiagem" {% if produto_edit.categoria == 'maquiagem' %}selected{% endif %}>💄 Maquiagem</option>
+              <option value="skincare"  {% if produto_edit.categoria == 'skincare'  %}selected{% endif %}>🧴 Skincare</option>
+              <option value="perfumes"  {% if produto_edit.categoria == 'perfumes'  %}selected{% endif %}>🌺 Perfumes</option>
+              <option value="corpo"     {% if produto_edit.categoria == 'corpo'     %}selected{% endif %}>🛁 Corpo e Banho</option>
+              <option value="kits"      {% if produto_edit.categoria == 'kits'      %}selected{% endif %}>🎁 Kits</option>
+              <option value="outros"    {% if produto_edit.categoria == 'outros'    %}selected{% endif %}>✨ Outros</option>
+            </select>
+          </div>
+          <div class="cp-field">
+            <label class="cp-label"><i class="bi bi-currency-dollar"></i> Preço (R$) <span class="req">*</span></label>
+            <input type="number" name="preco" class="cp-input"
+              placeholder="0,00" step="0.01" min="0"
+              value="{{ produto_edit.preco|default:'' }}" required />
+          </div>
+        </div>
+
+        <div class="cp-grid full" style="margin-bottom:0.5rem;">
+          <div class="cp-field">
+            <label class="cp-label"><i class="bi bi-card-text"></i> Descrição</label>
+            <textarea name="descricao" class="cp-textarea"
+              placeholder="Descreva brevemente o produto...">{{ produto_edit.descricao|default:'' }}</textarea>
+          </div>
+        </div>
+
+        <!-- Seção: Destaque -->
+        <div class="cp-section"><i class="bi bi-stars"></i> Destaque <span style="font-family:'DM Sans'; font-weight:400; letter-spacing:0; text-transform:none; font-size:0.78rem; color:var(--text-muted); margin-left:2px;">— opcional</span></div>
+
+        <div class="destaque-group">
+          <label class="destaque-option">
+            <input type="checkbox" name="novo" value="on" {% if produto_edit.novo %}checked{% endif %} />
+            <span class="destaque-pill"><i class="bi bi-stars"></i> Novo</span>
+          </label>
+          <label class="destaque-option">
+            <input type="checkbox" name="promocao" value="on" {% if produto_edit.promocao %}checked{% endif %} />
+            <span class="destaque-pill"><i class="bi bi-tag-fill"></i> Promoção</span>
+          </label>
+        </div>
+
+        <!-- Seção: Foto -->
+        <div class="cp-section"><i class="bi bi-image"></i> Foto do Produto</div>
+
+        {% if produto_edit.imagem %}
+        <div class="cp-img-current">
+          <img src="{{ produto_edit.imagem.url }}" alt="Foto atual" />
+          <span><i class="bi bi-check-circle" style="color:#4caf50;"></i> Foto atual — envie outra para substituir</span>
+        </div>
+        {% endif %}
+
+        <label class="cp-upload" for="imgInput" id="uploadArea">
+          <i class="bi bi-cloud-arrow-up u-icon"></i>
+          <p>Arraste aqui ou <span>clique para selecionar</span></p>
+          <div class="cp-filename" id="uploadFileName"></div>
+        </label>
+        <input type="file" name="imagem" id="imgInput" accept="image/*" style="display:none;" />
+
+        <!-- Ações -->
+        <div class="cp-actions">
+          <button type="submit" class="btn-save" style="display:inline-flex; align-items:center; gap:8px;">
+            <i class="bi bi-check-lg"></i>
+            {% if produto_edit %}Salvar Alterações{% else %}Cadastrar Produto{% endif %}
+          </button>
+          <a href="{% url 'admin_produtos' %}" class="btn-back">
+            <i class="bi bi-x-lg"></i> Cancelar
+          </a>
+        </div>
+
+      </div><!-- /cp-card -->
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const imgInput   = document.getElementById('imgInput');
+  const uploadArea = document.getElementById('uploadArea');
+  const fileNameEl = document.getElementById('uploadFileName');
+
+  imgInput?.addEventListener('change', () => {
+    const f = imgInput.files[0];
+    if (f) { fileNameEl.textContent = '✓ ' + f.name; fileNameEl.style.display = 'block'; uploadArea.style.borderColor = 'var(--pink-500)'; }
+  });
+  uploadArea?.addEventListener('dragover',  e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+  uploadArea?.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+  uploadArea?.addEventListener('drop', e => {
+    e.preventDefault(); uploadArea.classList.remove('dragover');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) {
+      const dt = new DataTransfer(); dt.items.add(f); imgInput.files = dt.files;
+      fileNameEl.textContent = '✓ ' + f.name; fileNameEl.style.display = 'block';
+      uploadArea.style.borderColor = 'var(--pink-500)';
+    }
+  });
+</script>
+{% endblock %}

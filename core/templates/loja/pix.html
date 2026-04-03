@@ -1,0 +1,91 @@
+{% extends 'loja/base.html' %}
+{% load static %}
+
+{% block title %}Finalize seu Pedido — Marilene{% endblock %}
+
+{% block content %}
+<div class="qr-page">
+  <div class="qr-card">
+
+    <h1 class="qr-title">Finalize seu Pedido</h1>
+    <p class="qr-subtitle">Aponte a câmera do banco para o QR Code abaixo</p>
+
+    <div class="qr-image-wrap">
+      {% if pedido.qr_code_imagem %}
+        <img src="{{ pedido.qr_code_imagem.url }}" alt="QR Code PIX" />
+      {% else %}
+        <img src="{% static 'img/qr_placeholder.png' %}" alt="QR Code PIX" />
+      {% endif %}
+    </div>
+
+    <div class="qr-amount">R$ {{ pedido.total|floatformat:2 }}</div>
+
+    {% if pedido.pix_copia_cola %}
+    <div style="margin: 1rem 0;">
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">Ou copie o código PIX:</p>
+      <div style="display:flex; gap:8px;">
+        <input id="pixCode" type="text" readonly value="{{ pedido.pix_copia_cola }}"
+          style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--glass-border); background:var(--glass); color:var(--text-primary); font-size:0.78rem; font-family:'DM Sans',sans-serif; outline:none;" />
+        <button onclick="copyPix()" id="copyBtn"
+          style="padding:10px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,var(--pink-500),var(--purple-500)); color:white; font-size:0.85rem; cursor:pointer; white-space:nowrap; font-family:'DM Sans',sans-serif; font-weight:600; transition:all .2s;">
+          <i class="fa-regular fa-copy"></i> Copiar
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="qr-code-label">Código do pedido</div>
+    <div class="qr-order-code">#{{ pedido.codigo }}</div>
+
+    <div style="margin: 1.5rem 0; text-align:left; background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius-sm); padding:1rem;">
+      <p style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">Itens do pedido</p>
+      
+      {% for item in pedido.itens.all %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--glass-border); font-size:0.88rem;">
+        <span style="color:var(--text-secondary);">{{ item.nome_produto }} <span style="color:var(--text-muted);">x{{ item.quantidade }}</span></span>
+        <span style="font-weight:600;">R$ {{ item.subtotal|floatformat:2 }}</span>
+      </div>
+      {% empty %}
+      <p style="font-size:0.8rem; color:var(--text-muted);">Resumo de itens indisponível.</p>
+      {% endfor %}
+    </div>
+
+    <a class="qr-whatsapp-btn"
+      href="https://wa.me/{{ whatsapp_numero }}?text={{ whatsapp_msg|urlencode }}"
+      target="_blank" rel="noopener">
+      <i class="fa-brands fa-whatsapp" style="font-size:1.2rem;"></i>
+      Enviar comprovante pelo WhatsApp
+    </a>
+
+    <p style="margin-top:1.5rem; font-size:0.78rem; color:var(--text-muted); line-height:1.6;">
+      <i class="bi bi-exclamation-triangle"></i> Após o pagamento, envie o comprovante pelo WhatsApp para confirmar seu pedido. Cada pedido tem um código único de rastreamento.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function copyPix() {
+    const input = document.getElementById('pixCode');
+    if (!input) return;
+    
+    navigator.clipboard.writeText(input.value).then(() => {
+        const btn = document.getElementById('copyBtn');
+        const originalContent = btn.innerHTML;
+        const originalBg = btn.style.background;
+
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado!';
+        btn.style.background = 'linear-gradient(135deg,#4caf50,#2e7d32)';
+
+        setTimeout(() => {
+          btn.innerHTML = originalContent;
+          btn.style.background = originalBg;
+        }, 2000);
+    }).catch(err => {
+        input.select();
+        document.execCommand('copy');
+    });
+  }
+</script>
+{% endblock %}

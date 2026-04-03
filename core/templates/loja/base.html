@@ -1,0 +1,314 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Marilene — Cosméticos{% endblock %}</title>
+  <meta name="description" content="Cosméticos de alta qualidade com entrega rápida." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar">
+    <a href="{% url 'produtos_publicos' %}" class="navbar-brand">
+      <svg class="brand-logo-svg" width="42" height="42" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%"   stop-color="#f5c842"/>
+            <stop offset="60%"  stop-color="#e8a800"/>
+            <stop offset="100%" stop-color="#c8860a"/>
+          </linearGradient>
+          <linearGradient id="lg2" x1="36" y1="0" x2="0" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%"   stop-color="#fff0b0"/>
+            <stop offset="100%" stop-color="#f5c842"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(0   18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(45  18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(90  18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(135 18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(180 18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(225 18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(270 18 18)"/>
+        <ellipse cx="18" cy="7" rx="3.2" ry="5.5" fill="url(#lg1)" opacity="0.9" transform="rotate(315 18 18)"/>
+        <circle cx="18" cy="18" r="5.5" fill="url(#lg2)"/>
+        <circle cx="18" cy="18" r="3"   fill="#fff8dc" opacity="0.95"/>
+        <circle cx="16.5" cy="16.5" r="1" fill="white" opacity="0.7"/>
+      </svg>
+      <span class="brand-text">Marilene</span>
+    </a>
+
+ <!-- Substitua o bloco dos navbar-actions por este: -->
+  <div class="navbar-actions">
+    <button class="nav-icon-btn" id="themeToggle" title="Alternar tema" aria-label="Alternar tema">
+      <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+    </button>
+    <button class="nav-icon-btn" id="cartToggle" aria-label="Abrir sacola">
+      <i class="bi bi-bag-heart-fill"></i>
+      <span class="cart-badge" id="cartCount">0</span>
+    </button>
+  </div>
+  </nav>
+
+  <!-- ===== CART SIDEBAR ===== -->
+  <div class="cart-overlay" id="cartOverlay"></div>
+  <aside class="cart-sidebar" id="cartSidebar" aria-label="Sua sacola">
+    <div class="cart-header">
+      <h2 class="cart-title">
+        <i class="bi bi-bag-heart" style="margin-right:8px;color:var(--pink-400);"></i>Sua Sacola
+      </h2>
+      <button class="cart-close" id="cartClose" aria-label="Fechar sacola">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- Lista de itens: preenchida por JS -->
+    <div class="cart-items" id="cartItems"></div>
+
+    <div class="cart-footer">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total-value" id="cartTotal">R$ 0,00</span>
+      </div>
+      <a href="{% url 'checkout' %}" class="btn-checkout" id="checkoutBtn">
+        <i class="bi bi-lock-fill"></i> Finalizar Compra
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ===== MAIN ===== -->
+  <main>{% block content %}{% endblock %}</main>
+
+  <script>
+  /* ============================================================
+     CARRINHO — lógica central, disponível em todas as páginas
+  ============================================================ */
+
+  /* --- helpers de preço --- */
+  function parsePrice(raw) {
+    if (typeof raw === 'number') return raw;
+    return parseFloat(String(raw).replace(',', '.')) || 0;
+  }
+
+  function fmt(value) {
+    return 'R$\u00a0' + parsePrice(value).toFixed(2).replace('.', ',');
+  }
+
+  /* --- persistência --- */
+  const CART_KEY = 'marilene_cart';
+
+  function loadCart() {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      /* Filtra itens corrompidos e normaliza o preço para number */
+      return arr
+        .filter(i => i && i.id && i.name && parsePrice(i.price) > 0)
+        .map(i => ({ ...i, price: parsePrice(i.price), qty: parseInt(i.qty, 10) || 1 }));
+    } catch (_) { return []; }
+  }
+
+  function saveCart(cart) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {}
+  }
+
+  /* --- estado global --- */
+  let cart = loadCart();
+
+  // Esconde o carrinho fora da home
+(function() {
+  const path = window.location.pathname;
+  const isHome = path === '/' || path === '/produtos/' || path.endsWith('/produtos');
+  if (!isHome) {
+    const btn = document.getElementById('cartToggle');
+    if (btn) btn.style.display = 'none';
+  }
+})();
+
+  /* --- renderização da sidebar --- */
+  function renderCart() {
+    const wrap  = document.getElementById('cartItems');
+    const count = document.getElementById('cartCount');
+    const total = document.getElementById('cartTotal');
+    if (!wrap) return;
+
+    /* Badge */
+    const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+    if (count) count.textContent = totalQty;
+
+    /* Total */
+    const sum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    if (total) total.textContent = fmt(sum);
+
+    /* Lista */
+    wrap.innerHTML = '';
+
+    if (cart.length === 0) {
+      wrap.innerHTML = `
+        <div class="cart-empty">
+          <span class="cart-empty-icon"><i class="bi bi-bag"></i></span>
+          <p style="font-weight:600;margin-bottom:6px;">Sua sacola está vazia</p>
+          <p style="font-size:.85rem;color:var(--text-muted);">Adicione produtos para continuar</p>
+        </div>`;
+      return;
+    }
+
+    cart.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'cart-item';
+      el.dataset.id = item.id;
+      el.innerHTML = `
+        <img class="cart-item-img"
+             src="${item.image || ''}"
+             alt="${item.name}"
+             onerror="this.style.display='none'" />
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">${fmt(item.price)}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <button class="qty-btn" onclick="changeQty(${item.id},-1)" aria-label="Diminuir">
+              <i class="bi bi-dash"></i>
+            </button>
+            <span style="font-size:.85rem;font-weight:600;min-width:18px;text-align:center;">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id},1)" aria-label="Aumentar">
+              <i class="bi bi-plus"></i>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span style="font-size:.78rem;color:var(--text-muted);">${fmt(item.price * item.qty)}</span>
+          <button class="cart-item-remove" onclick="removeFromCart(${item.id})" aria-label="Remover">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </div>`;
+      wrap.appendChild(el);
+    });
+  }
+
+  /* --- API pública --- */
+  function addToCart(id, name, price, image) {
+    const safeId    = parseInt(id, 10);
+    const safePrice = parsePrice(price);
+    if (!safeId || !name || safePrice <= 0) {
+      console.warn('[carrinho] dados inválidos:', { id, name, price });
+      return;
+    }
+    const existing = cart.find(i => i.id === safeId);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({ id: safeId, name, price: safePrice, image: image || '', qty: 1 });
+    }
+    saveCart(cart);
+    renderCart();
+    showToast(`<i class="bi bi-stars"></i> ${name} adicionado!`);
+  }
+
+  function removeFromCart(id) {
+    cart = cart.filter(i => i.id !== parseInt(id, 10));
+    saveCart(cart);
+    renderCart();
+  }
+
+  function changeQty(id, delta) {
+    const item = cart.find(i => i.id === parseInt(id, 10));
+    if (!item) return;
+    item.qty = Math.max(1, item.qty + delta);
+    saveCart(cart);
+    renderCart();
+  }
+
+  function getCart() { return cart; }
+  function getCartTotal() { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
+
+  /* --- toast --- */
+  function showToast(msg) {
+    const tc = document.getElementById('toastContainer');
+    if (!tc) return;
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = msg;
+    tc.appendChild(t);
+    setTimeout(() => t.remove(), 2900);
+  }
+
+  /* --- sidebar toggle --- */
+  const cartToggle  = document.getElementById('cartToggle');
+  const cartClose   = document.getElementById('cartClose');
+  const cartOverlay = document.getElementById('cartOverlay');
+  const cartSidebar = document.getElementById('cartSidebar');
+
+  function openCart()  {
+    cartSidebar.classList.add('open');
+    cartOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeCart() {
+    cartSidebar.classList.remove('open');
+    cartOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  cartToggle.addEventListener('click', openCart);
+  cartClose.addEventListener('click', closeCart);
+  cartOverlay.addEventListener('click', closeCart);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
+
+  /* --- tema --- */
+  const root       = document.documentElement;
+  const themeIcon  = document.getElementById('themeIcon');
+  const savedTheme = localStorage.getItem('marilene_theme') || 'dark';
+  root.setAttribute('data-theme', savedTheme);
+  updateThemeIcon(savedTheme);
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('marilene_theme', next);
+    updateThemeIcon(next);
+  });
+
+  function updateThemeIcon(theme) {
+    themeIcon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+
+  /* --- render inicial --- */
+  renderCart();
+  </script>
+
+  <!-- Estilo inline dos botões de quantidade (pequeno, não precisa ir no CSS global) -->
+  <style>
+    .qty-btn {
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem;
+      transition: all .2s;
+      padding: 0;
+    }
+    .qty-btn:hover {
+      background: linear-gradient(135deg, var(--pink-500), var(--purple-500));
+      border-color: transparent;
+      color: #fff;
+    }
+  </style>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

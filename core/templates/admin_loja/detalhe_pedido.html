@@ -1,0 +1,309 @@
+{% extends 'loja/base.html' %}
+{% load static %}
+
+{% block title %}Pedido #{{ pedido.codigo }} — Admin Marilene{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+
+  .detail-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+  }
+
+  .detail-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .detail-card-title {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--pink-400);
+  }
+
+  /* Tabela de itens */
+  .items-table { width: 100%; border-collapse: collapse; }
+  .items-table th {
+    padding: 10px 16px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .items-table th.r, .items-table td.r { text-align: right; }
+  .items-table td {
+    padding: 12px 16px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid var(--glass-border);
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+  .items-table tr:last-child td { border-bottom: none; }
+  .items-table tbody tr:hover { background: var(--glass); }
+  .items-table .item-qty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .items-table .item-price {
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--pink-400), var(--purple-400));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Card lateral de resumo */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 1.25rem;
+    font-size: 0.88rem;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .summary-row:last-of-type { border-bottom: none; }
+  .summary-row .label { color: var(--text-secondary); }
+  .summary-row .value { font-weight: 600; color: var(--text-primary); }
+  .summary-total {
+    padding: 1rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--glass-border);
+    background: rgba(233,30,140,0.05);
+  }
+  .summary-total .label {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .summary-total .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--pink-400), var(--purple-400));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Loja</div>
+      <a href="{% url 'produtos_publicos' %}" class="admin-nav-item">
+        <i class="bi bi-shop nav-icon"></i> Ver Loja
+      </a>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Gestão</div>
+      <a href="{% url 'pedidos' %}" class="admin-nav-item active">
+        <i class="bi bi-box-seam nav-icon"></i> Pedidos
+      </a>
+      <a href="{% url 'cadastrar_produto' %}" class="admin-nav-item">
+        <i class="bi bi-plus-circle nav-icon"></i> Novo Produto
+      </a>
+      <a href="{% url 'admin_produtos' %}" class="admin-nav-item">
+        <i class="bi bi-grid nav-icon"></i> Produtos
+      </a>
+    </div>
+    <div class="admin-nav-section" style="margin-top:auto; border-top:1px solid var(--glass-border); padding-top:1rem;">
+      <a href="{% url 'admin:logout' %}" class="admin-nav-item" style="color:#ff6b6b;">
+        <i class="bi bi-box-arrow-right nav-icon"></i> Sair
+      </a>
+    </div>
+  </aside>
+
+  <div class="admin-content">
+
+    <!-- Cabeçalho -->
+    <div class="admin-header admin-header--split" style="margin-bottom:1.75rem;">
+      <div>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">
+          <a href="{% url 'pedidos' %}" style="color:var(--pink-400); text-decoration:none;">
+            <i class="bi bi-arrow-left" style="font-size:0.75rem;"></i> Voltar aos pedidos
+          </a>
+        </p>
+        <h1 class="admin-title" style="margin-bottom:0.2rem;">Pedido <span style="color:var(--pink-400);">#{{ pedido.codigo }}</span></h1>
+        <p class="admin-subtitle">
+          {{ pedido.criado_em|date:"d/m/Y" }} às {{ pedido.criado_em|date:"H:i" }}
+        </p>
+      </div>
+      <div>
+        <span class="status-badge status-{{ pedido.status }}" style="font-size:0.82rem; padding:6px 16px;">
+          {% if pedido.status == 'pendente' %}
+            <i class="bi bi-hourglass-split"></i> Pendente
+          {% elif pedido.status == 'pago' %}
+            <i class="bi bi-check-circle-fill"></i> Pago
+          {% elif pedido.status == 'enviado' %}
+            <i class="bi bi-truck"></i> Enviado
+          {% else %}
+            {{ pedido.get_status_display }}
+          {% endif %}
+        </span>
+        {% if pedido.status == 'pendente' %}
+        <form method="post" action="{% url 'marcar_pago' pedido.id %}" style="display:inline; margin-left:8px;">
+          {% csrf_token %}
+          <button type="submit" class="btn-edit" style="background:rgba(76,175,80,0.15); color:#4caf50; border-color:rgba(76,175,80,0.25); padding:6px 16px; font-size:0.82rem;">
+            <i class="bi bi-check-lg"></i> Marcar como pago
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="detail-grid">
+
+      <!-- Coluna principal: itens -->
+      <div style="display:flex; flex-direction:column; gap:1.5rem;">
+
+        <!-- Card cliente -->
+        <div class="detail-card">
+          <div class="detail-card-header">
+            <span class="detail-card-title"><i class="bi bi-person"></i> Cliente</span>
+          </div>
+          <div style="padding:1rem 1.25rem; display:flex; align-items:center; gap:14px;">
+            <div style="width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--pink-500),var(--purple-500)); display:flex; align-items:center; justify-content:center; font-family:'Josefin Sans',sans-serif; font-size:1rem; font-weight:700; color:white; flex-shrink:0;">
+              {{ pedido.nome_cliente|first|upper }}
+            </div>
+            <div>
+              <div style="font-weight:600; font-size:0.95rem; margin-bottom:3px;">{{ pedido.nome_cliente }}</div>
+              {% if pedido.telefone %}
+              <div style="font-size:0.82rem; color:var(--text-secondary);">
+                <i class="bi bi-whatsapp" style="color:#25D366;"></i>
+                {{ pedido.telefone }}
+              </div>
+              {% else %}
+              <div style="font-size:0.82rem; color:var(--text-muted);">Telefone não informado</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Card itens -->
+        <div class="detail-card">
+          <div class="detail-card-header">
+            <span class="detail-card-title"><i class="bi bi-bag"></i> Itens do Pedido</span>
+            <span style="font-size:0.78rem; color:var(--text-muted);">{{ pedido.itens.count }} item{% if pedido.itens.count != 1 %}ns{% endif %}</span>
+          </div>
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th class="r">Qtd</th>
+                <th class="r">Unit.</th>
+                <th class="r">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in pedido.itens.all %}
+              <tr>
+                <td>{{ item.nome_produto }}</td>
+                <td class="r"><span class="item-qty">{{ item.quantidade }}</span></td>
+                <td class="r" style="color:var(--text-secondary); font-size:0.82rem;">R$ {{ item.preco_unitario|floatformat:2 }}</td>
+                <td class="r"><span class="item-price">R$ {{ item.subtotal|floatformat:2 }}</span></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center; color:var(--text-muted); padding:2.5rem;">
+                  <i class="bi bi-inbox" style="font-size:1.5rem; display:block; margin-bottom:8px; opacity:0.4;"></i>
+                  Nenhum item encontrado.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- Coluna lateral: resumo + QR -->
+      <div style="display:flex; flex-direction:column; gap:1.5rem; position:sticky; top:90px;">
+
+        <!-- Resumo financeiro -->
+        <div class="detail-card">
+          <div class="detail-card-header">
+            <span class="detail-card-title"><i class="bi bi-receipt"></i> Resumo</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Código</span>
+            <span class="value" style="color:var(--pink-400); letter-spacing:1px;">#{{ pedido.codigo }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Data</span>
+            <span class="value">{{ pedido.criado_em|date:"d/m/Y H:i" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Itens</span>
+            <span class="value">{{ pedido.itens.count }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Pagamento</span>
+            <span class="value" style="display:flex; align-items:center; gap:5px;">
+              <i class="bi bi-qr-code" style="color:var(--pink-400);"></i> PIX
+            </span>
+          </div>
+          <div class="summary-total">
+            <span class="label">Total</span>
+            <span class="value">R$ {{ pedido.total|floatformat:2 }}</span>
+          </div>
+        </div>
+
+        <!-- QR Code (se houver) -->
+        {% if pedido.qr_code_imagem %}
+        <div class="detail-card">
+          <div class="detail-card-header">
+            <span class="detail-card-title"><i class="bi bi-qr-code"></i> QR Code PIX</span>
+          </div>
+          <div style="padding:1.25rem; text-align:center;">
+            <div style="background:white; border-radius:var(--radius-sm); padding:12px; display:inline-block; box-shadow:0 4px 20px rgba(233,30,140,0.15);">
+              <img src="{{ pedido.qr_code_imagem.url }}" alt="QR PIX" style="width:160px; height:160px; display:block;" />
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+

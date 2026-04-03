@@ -1,0 +1,195 @@
+{% extends 'loja/base.html' %}
+{% load static %}
+
+{% block title %}Pedidos — Admin Marilene{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="admin-sidebar">
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Loja</div>
+      <a href="{% url 'produtos_publicos' %}" class="admin-nav-item">
+        <i class="bi bi-shop nav-icon"></i> Ver Loja
+      </a>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Gestão</div>
+      <a href="{% url 'pedidos' %}" class="admin-nav-item active">
+        <i class="bi bi-box-seam nav-icon"></i> Pedidos
+      </a>
+      <a href="{% url 'cadastrar_produto' %}" class="admin-nav-item">
+        <i class="bi bi-plus-circle nav-icon"></i> Novo Produto
+      </a>
+      <a href="{% url 'admin_produtos' %}" class="admin-nav-item">
+        <i class="bi bi-grid nav-icon"></i> Produtos
+      </a>
+    </div>
+    <div class="admin-nav-section" style="margin-top:auto; border-top:1px solid var(--glass-border); padding-top:1rem;">
+      <a href="{% url 'admin:logout' %}" class="admin-nav-item" style="color:#ff6b6b;">
+        <i class="bi bi-box-arrow-right nav-icon"></i> Sair
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===== CONTEÚDO ===== -->
+  <div class="admin-content">
+
+    <div class="admin-header">
+      <div>
+        <h1 class="admin-title">Pedidos</h1>
+        <p class="admin-subtitle">Gerencie todos os pedidos recebidos</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-pink"><i class="bi bi-box-seam"></i></div>
+        <div class="stat-value">{{ total_pedidos }}</div>
+        <div class="stat-label">Total de Pedidos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-pink"><i class="bi bi-hourglass-split"></i></div>
+        <div class="stat-value">{{ pedidos_pendentes }}</div>
+        <div class="stat-label">Aguardando Pagamento</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-pink"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-value">{{ pedidos_pagos }}</div>
+        <div class="stat-label">Pagos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-pink"><i class="bi bi-cash-coin"></i></div>
+        <div class="stat-value">R$ {{ receita_total|floatformat:2 }}</div>
+        <div class="stat-label">Receita Total</div>
+      </div>
+    </div>
+
+    <!-- Filtros de status -->
+    <div class="admin-toolbar" style="margin-bottom:1.5rem;">
+      <a href="?status=todos"    class="filter-btn {% if status_filtro == 'todos' %}active{% endif %}">
+        <i class="bi bi-list-ul"></i> Todos
+      </a>
+      <a href="?status=pendente" class="filter-btn {% if status_filtro == 'pendente' %}active{% endif %}">
+        <i class="bi bi-hourglass-split"></i> Pendentes
+      </a>
+      <a href="?status=pago"     class="filter-btn {% if status_filtro == 'pago' %}active{% endif %}">
+        <i class="bi bi-check-circle"></i> Pagos
+      </a>
+      <a href="?status=enviado"  class="filter-btn {% if status_filtro == 'enviado' %}active{% endif %}">
+        <i class="bi bi-truck"></i> Enviados
+      </a>
+    </div>
+
+    <!-- Tabela -->
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Cliente</th>
+            <th>Itens</th>
+            <th class="cell-num">Total</th>
+            <th>Status</th>
+            <th>Data</th>
+            <th class="cell-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pedido in pedidos %}
+          <tr>
+            <td>
+              <span style="font-weight:700; color:var(--pink-400); font-size:0.88rem;">
+                #{{ pedido.codigo }}
+              </span>
+            </td>
+            <td>
+              <div style="font-weight:600;">{{ pedido.nome_cliente }}</div>
+              {% if pedido.telefone %}
+              <div style="font-size:0.8rem; color:var(--text-muted);">{{ pedido.telefone }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div style="font-size:0.85rem; color:var(--text-secondary);">
+                {{ pedido.itens.count }} item{% if pedido.itens.count != 1 %}ns{% endif %}
+              </div>
+            </td>
+            <td class="cell-num">
+              <span style="font-weight:700; background:linear-gradient(135deg,var(--pink-400),var(--purple-400)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">
+                R$ {{ pedido.total|floatformat:2 }}
+              </span>
+            </td>
+            <td>
+              <span class="status-badge status-{{ pedido.status }}">
+                {% if pedido.status == 'pendente' %}
+                  <i class="bi bi-hourglass-split"></i> Pendente
+                {% elif pedido.status == 'pago' %}
+                  <i class="bi bi-check-circle-fill"></i> Pago
+                {% elif pedido.status == 'enviado' %}
+                  <i class="bi bi-truck"></i> Enviado
+                {% else %}
+                  {{ pedido.get_status_display }}
+                {% endif %}
+              </span>
+            </td>
+            <td style="font-size:0.85rem; color:var(--text-secondary);">
+              {{ pedido.criado_em|date:"d/m/Y H:i" }}
+            </td>
+            <td class="cell-actions">
+              <div>
+                <a href="{% url 'detalhe_pedido' pedido.codigo %}" class="btn-edit" style="text-decoration:none;">
+                  <i class="bi bi-eye"></i> Ver
+                </a>
+                {% if pedido.status == 'pendente' %}
+                <form method="post" action="{% url 'marcar_pago' pedido.id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-edit" style="background:rgba(76,175,80,0.15); color:#4caf50; border-color:rgba(76,175,80,0.25);">
+                    <i class="bi bi-check-lg"></i> Pago
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center; padding:3rem; color:var(--text-muted);">
+              <i class="bi bi-inbox" style="font-size:2.5rem; display:block; margin-bottom:.75rem; opacity:0.3;"></i>
+              Nenhum pedido encontrado.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginação -->
+    {% if pedidos.has_other_pages %}
+    <div class="admin-pagination">
+      {% if pedidos.has_previous %}
+      <a href="?page={{ pedidos.previous_page_number }}&status={{ status_filtro }}" class="filter-btn">
+        <i class="bi bi-chevron-left"></i> Anterior
+      </a>
+      {% endif %}
+      <span style="padding:10px 18px; border-radius:99px; background:linear-gradient(135deg,var(--pink-500),var(--purple-500)); color:white; font-size:.88rem; font-weight:600;">
+        {{ pedidos.number }} / {{ pedidos.paginator.num_pages }}
+      </span>
+      {% if pedidos.has_next %}
+      <a href="?page={{ pedidos.next_page_number }}&status={{ status_filtro }}" class="filter-btn">
+        Próximo <i class="bi bi-chevron-right"></i>
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .filter-btn { text-decoration: none !important; }
+</style>
+{% endblock %}

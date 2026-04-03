@@ -1,0 +1,245 @@
+{% extends 'loja/base.html' %}
+{% load static %}
+
+{% block title %}Produtos — Admin Marilene{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="admin-sidebar">
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Loja</div>
+      <a href="{% url 'produtos_publicos' %}" class="admin-nav-item">
+        <i class="bi bi-shop nav-icon"></i> Ver Loja
+      </a>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-label">Gestão</div>
+      <a href="{% url 'pedidos' %}" class="admin-nav-item">
+        <i class="bi bi-box-seam nav-icon"></i> Pedidos
+      </a>
+      <a href="{% url 'cadastrar_produto' %}" class="admin-nav-item">
+        <i class="bi bi-plus-circle nav-icon"></i> Novo Produto
+      </a>
+      <a href="{% url 'admin_produtos' %}" class="admin-nav-item active">
+        <i class="bi bi-grid nav-icon"></i> Produtos
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===== CONTEÚDO ===== -->
+  <div class="admin-content">
+
+    <!-- Cabeçalho -->
+    <div class="admin-header admin-header--actions-center">
+      <div>
+        <h1 class="admin-title">Produtos</h1>
+        <p class="admin-subtitle">{{ total_produtos }} produto{% if total_produtos != 1 %}s{% endif %} no catálogo</p>
+      </div>
+      <a href="{% url 'cadastrar_produto' %}" class="btn-save" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+        <i class="bi bi-plus-lg"></i> Novo Produto
+      </a>
+    </div>
+
+    <!-- Busca e filtro -->
+    <div class="admin-toolbar">
+      <div style="flex:1; min-width:200px; position:relative;">
+        <i class="bi bi-search" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:.9rem;"></i>
+        <input type="text" id="searchInput" placeholder="Buscar produto..." class="form-input" style="padding-left:40px;" />
+      </div>
+      <select id="catFilter" class="form-select" style="max-width:200px;">
+        <option value="">Todas as categorias</option>
+        <option value="maquiagem">Maquiagem</option>
+        <option value="skincare">Skincare</option>
+        <option value="perfumes">Perfumes</option>
+        <option value="corpo">Corpo e Banho</option>
+        <option value="kits">Kits</option>
+        <option value="outros">Outros</option>
+      </select>
+    </div>
+
+    <!-- Grid de produtos -->
+    {% if produtos %}
+    <div class="admin-products-grid" id="produtosGrid">
+      {% for produto in produtos %}
+      <div class="admin-product-card" data-name="{{ produto.nome|lower }}" data-cat="{{ produto.categoria }}">
+
+        <!-- Imagem -->
+        <div class="admin-product-img-wrap">
+          {% if produto.imagem %}
+            <img class="admin-product-img" src="{{ produto.imagem.url }}" alt="{{ produto.nome }}" />
+          {% else %}
+            <div class="admin-product-img-placeholder">
+              <i class="bi bi-image"></i>
+            </div>
+          {% endif %}
+
+          <!-- Badges sobrepostas -->
+          <div class="admin-product-badges">
+            {% if produto.novo %}
+              <span class="apbadge apbadge-novo"><i class="bi bi-stars"></i> Novo</span>
+            {% endif %}
+            {% if produto.promocao %}
+              <span class="apbadge apbadge-promo"><i class="bi bi-tag"></i> Promo</span>
+            {% endif %}
+            {% if not produto.ativo %}
+              <span class="apbadge apbadge-inativo"><i class="bi bi-eye-slash"></i> Inativo</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Info -->
+        <div class="admin-product-body">
+          <div class="admin-product-cat">
+            {% if produto.categoria == 'maquiagem' %}<i class="bi bi-palette2"></i>
+            {% elif produto.categoria == 'skincare' %}<i class="bi bi-droplet-half"></i>
+            {% elif produto.categoria == 'perfumes' %}<i class="bi bi-flower1"></i>
+            {% elif produto.categoria == 'corpo' %}<i class="bi bi-water"></i>
+            {% elif produto.categoria == 'kits' %}<i class="bi bi-gift"></i>
+            {% else %}<i class="bi bi-grid-3x3-gap"></i>{% endif %}
+            {{ produto.get_categoria_display }}
+          </div>
+          <div class="admin-product-name">{{ produto.nome }}</div>
+          <div class="admin-product-price">R$ {{ produto.preco|floatformat:2 }}</div>
+
+          <div class="admin-product-actions">
+            <a href="{% url 'editar_produto' produto.id %}" class="btn-edit">
+              <i class="bi bi-pencil"></i> Editar
+            </a>
+            <form method="post" action="{% url 'deletar_produto' produto.id %}"
+                  onsubmit="return confirm('Excluir {{ produto.nome|escapejs }}?')" style="flex:1;">
+              {% csrf_token %}
+              <button type="submit" class="btn-delete" style="width:100%;">
+                <i class="bi bi-trash3"></i> Excluir
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center; padding:5rem 1rem; color:var(--text-muted);">
+      <i class="bi bi-box-seam" style="font-size:3rem; opacity:0.3; display:block; margin-bottom:1rem;"></i>
+      <p style="font-size:1.1rem; margin-bottom:1.5rem;">Nenhum produto cadastrado ainda.</p>
+      <a href="{% url 'cadastrar_produto' %}" class="btn-save" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+        <i class="bi bi-plus-lg"></i> Cadastrar primeiro produto
+      </a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Imagem do card admin */
+  .admin-product-img-wrap {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--glass);
+  }
+
+  .admin-product-img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .admin-product-card:hover .admin-product-img { transform: scale(1.05); }
+
+  .admin-product-img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
+    color: var(--text-muted);
+    opacity: 0.4;
+  }
+
+  /* Badges sobrepostas na imagem */
+  .admin-product-badges {
+    position: absolute;
+    top: 10px; left: 10px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+
+  .apbadge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .apbadge-novo   { background: linear-gradient(135deg, var(--pink-500), var(--purple-500)); color: white; }
+  .apbadge-promo  { background: linear-gradient(135deg, #f5c842, #f59c42); color: #1a0028; }
+  .apbadge-inativo{ background: rgba(255,100,100,0.2); color: #ff6b6b; border: 1px solid rgba(255,100,100,0.3); }
+
+  /* Categoria no card */
+  .admin-product-cat {
+    display: flex; align-items: center; gap: 5px;
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--pink-400);
+    margin-bottom: 6px;
+  }
+
+  /* Nome do produto sempre visível */
+  .admin-product-name {
+    color: var(--text-primary) !important;
+    font-family: 'Josefin Sans', sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+    line-height: 1.35;
+  }
+
+  /* Select de categoria com texto visível */
+  #catFilter {
+    color: #fff;
+    background-color: #2d0045;
+  }
+  #catFilter option {
+    background-color: #2d0045;
+    color: #fff;
+  }
+  [data-theme="light"] #catFilter {
+    background-color: #fff;
+    color: #2d0045;
+  }
+  [data-theme="light"] #catFilter option {
+    background-color: #fff;
+    color: #2d0045;
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const searchInput = document.getElementById('searchInput');
+  const catFilter   = document.getElementById('catFilter');
+  const cards       = document.querySelectorAll('.admin-product-card');
+
+  function filterProducts() {
+    const q   = searchInput.value.toLowerCase();
+    const cat = catFilter.value;
+    cards.forEach(card => {
+      const matchName = card.dataset.name.includes(q);
+      const matchCat  = !cat || card.dataset.cat === cat;
+      card.style.display = (matchName && matchCat) ? '' : 'none';
+    });
+  }
+
+  searchInput?.addEventListener('input', filterProducts);
+  catFilter?.addEventListener('change', filterProducts);
+</script>
+{% endblock %}

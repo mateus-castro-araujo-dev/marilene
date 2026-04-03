@@ -1,0 +1,190 @@
+{% extends 'loja/base.html' %}
+{% load static %}
+
+{% block title %}Finalizar Compra — Marilene{% endblock %}
+
+{% block content %}
+<div class="checkout-page">
+  <div class="checkout-container">
+
+    <!-- ===== REVISÃO DO PEDIDO ===== -->
+    <div>
+      <div class="checkout-card">
+        <h2><i class="bi bi-bag-heart"></i> Revisão do Pedido</h2>
+        <div id="checkoutItemsList">
+          <!-- Preenchido via JS -->
+        </div>
+        <div class="checkout-total">
+          <span class="checkout-total-label">Total do Pedido</span>
+          <span class="checkout-total-value" id="checkoutTotalValue">R$ 0,00</span>
+        </div>
+      </div>
+
+      <!-- Segurança -->
+      <div style="margin-top:1.5rem; display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:140px; background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius-sm); padding:1rem; display:flex; align-items:center; gap:10px; backdrop-filter:blur(10px);">
+          <i class="bi bi-shield-lock" style="font-size:1.3rem;"></i>
+          <span style="font-size:0.82rem; color:var(--text-secondary);">Compra <strong style="color:var(--text-primary)">100% Segura</strong></span>
+        </div>
+        <div style="flex:1; min-width:140px; background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius-sm); padding:1rem; display:flex; align-items:center; gap:10px; backdrop-filter:blur(10px);">
+          <i class="bi bi-lightning-charge" style="font-size:1.3rem;"></i>
+          <span style="font-size:0.82rem; color:var(--text-secondary);">PIX <strong style="color:var(--text-primary)">Confirmação Imediata</strong></span>
+        </div>
+        <div style="flex:1; min-width:140px; background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius-sm); padding:1rem; display:flex; align-items:center; gap:10px; backdrop-filter:blur(10px);">
+          <i class="bi bi-chat-dots" style="font-size:1.3rem;"></i>
+          <span style="font-size:0.82rem; color:var(--text-secondary);">Suporte via <strong style="color:var(--text-primary)">WhatsApp</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGAMENTO ===== -->
+    <div class="checkout-card" style="align-self:start; position:sticky; top:90px;">
+      <h2><i class="bi bi-credit-card"></i> Pagamento Seguro</h2>
+
+      <!-- Passos -->
+      <div class="payment-steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">Revise seus produtos ao lado</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">Clique em <strong>Gerar PIX</strong> e efetue o pagamento</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">Envie o comprovante pelo <strong>WhatsApp</strong></div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text">Aguarde a confirmação — seu pedido terá um <strong>código único</strong></div>
+        </div>
+      </div>
+
+      <!-- PIX destaque -->
+      <div class="pix-highlight">
+        <div class="pix-highlight-icon"><i class="bi bi-lightning-charge"></i></div>
+        <div class="pix-highlight-text">
+          O PIX tem validação instantânea e reserva<br>seus produtos de imediato.
+        </div>
+      </div>
+
+      <!-- Formulário -->
+      <div id="checkoutFormWrap">
+        <div class="form-group">
+          <label class="form-label" for="clientName">
+            <i class="fa-solid fa-user" style="color:var(--pink-400)"></i>
+            Seu nome completo
+          </label>
+          <input type="text" id="clientName" class="form-input" placeholder="Ex: Maria Silva" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="clientPhone">
+            <i class="fa-solid fa-phone" style="color:var(--pink-400)"></i>
+            WhatsApp (opcional)
+          </label>
+          <input type="tel" id="clientPhone" class="form-input" placeholder="(99) 99999-9999" />
+        </div>
+
+        <button class="btn-pix" id="gerarPixBtn">
+          <i class="fa-solid fa-qrcode"></i>
+          Gerar PIX e Finalizar
+        </button>
+      </div>
+
+      <div id="checkoutError" style="display:none; margin-top:1rem; padding:12px; border-radius:10px; background:rgba(255,100,100,0.12); border:1px solid rgba(255,100,100,0.25); color:#ff6b6b; font-size:0.88rem; text-align:center;"></div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function renderCheckoutItems() {
+    const list = document.getElementById('checkoutItemsList');
+    const totalEl = document.getElementById('checkoutTotalValue');
+    let total = 0;
+
+    if (cart.length === 0) {
+      totalEl.textContent = fmt(0);
+      list.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--text-muted);">
+        <p style="font-size:2rem; margin-bottom:.5rem;"><i class="bi bi-cart3"></i></p>
+        <p>Sua sacola está vazia.</p>
+        <a href="/" style="color:var(--pink-400); margin-top:.5rem; display:inline-block;">← Voltar às compras</a>
+      </div>`;
+      return;
+    }
+
+    list.innerHTML = '';
+    cart.forEach(item => {
+      total += item.price * item.qty;
+      const el = document.createElement('div');
+      el.className = 'checkout-item';
+      el.innerHTML = `
+        <img class="checkout-item-img" src="${item.image}" alt="${item.name}" />
+        <div>
+          <div class="checkout-item-name">${item.name}</div>
+          <div class="checkout-item-qty">Qtd: ${item.qty}</div>
+        </div>
+        <div class="checkout-item-price">${fmt(item.price * item.qty)}</div>`;
+      list.appendChild(el);
+    });
+
+    totalEl.textContent = fmt(total);
+  }
+
+  renderCheckoutItems();
+
+  document.getElementById('gerarPixBtn').addEventListener('click', async () => {
+    const name = document.getElementById('clientName').value.trim();
+    const phone = document.getElementById('clientPhone').value.trim();
+    const errEl = document.getElementById('checkoutError');
+
+    if (!name) {
+      errEl.style.display = 'block';
+      errEl.textContent = '⚠️ Por favor, informe seu nome completo.';
+      return;
+    }
+    if (cart.length === 0) {
+      errEl.style.display = 'block';
+      errEl.textContent = '⚠️ Sua sacola está vazia.';
+      return;
+    }
+
+    errEl.style.display = 'none';
+    const btn = document.getElementById('gerarPixBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gerando...';
+
+    try {
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const resp = await fetch('{% url "criar_pedido" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ nome: name, telefone: phone, itens: cart, total })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok && !data.erro) {
+        throw new Error('Não foi possível conectar ao servidor. Tente de novo.');
+      }
+      if (data.ok) {
+        localStorage.setItem('marilene_cart', '[]');
+        cart = [];
+        window.location.href = '{% url "pagina_pix" "__CODE__" %}'.replace('__CODE__', data.codigo);
+      } else {
+        throw new Error(data.erro || 'Erro ao gerar pedido.');
+      }
+    } catch(e) {
+      errEl.style.display = 'block';
+      errEl.textContent = '❌ ' + e.message;
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-qrcode"></i> Gerar PIX e Finalizar';
+    }
+  });
+</script>
+{% endblock %}
