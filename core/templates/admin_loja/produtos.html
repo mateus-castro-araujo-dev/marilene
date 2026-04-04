@@ -32,7 +32,7 @@
   <div class="admin-content">
 
     <!-- Cabeçalho -->
-    <div class="admin-header admin-header--actions-center">
+    <div class="admin-header admin-header--actions-center" style="margin-bottom: 5px;">
       <div>
         <h1 class="admin-title">Produtos</h1>
         <p class="admin-subtitle">{{ total_produtos }} produto{% if total_produtos != 1 %}s{% endif %} no catálogo</p>
@@ -110,7 +110,7 @@
             <form method="post" action="{% url 'deletar_produto' produto.id %}"
                   onsubmit="return confirm('Excluir {{ produto.nome|escapejs }}?')" style="flex:1;">
               {% csrf_token %}
-              <button type="submit" class="btn-delete" style="width:100%;">
+              <button type="submit" class="btn-delete" style="width:48px;">
                 <i class="bi bi-trash3"></i> Excluir
               </button>
             </form>
@@ -125,14 +125,32 @@
     <div style="text-align:center; padding:5rem 1rem; color:var(--text-muted);">
       <i class="bi bi-box-seam" style="font-size:3rem; opacity:0.3; display:block; margin-bottom:1rem;"></i>
       <p style="font-size:1.1rem; margin-bottom:1.5rem;">Nenhum produto cadastrado ainda.</p>
-      <a href="{% url 'cadastrar_produto' %}" class="btn-save" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
-        <i class="bi bi-plus-lg"></i> Cadastrar primeiro produto
-      </a>
     </div>
     {% endif %}
 
   </div>
 </div>
+
+<!-- BOTTOM BAR MOBILE -->
+<nav class="admin-bottom-bar visible">
+  <a href="{% url 'produtos_publicos' %}" title="Ver Loja">
+    <i class="bi bi-shop"></i>
+    <span>Loja</span>
+  </a>
+  <a href="{% url 'pedidos' %}" title="Pedidos">
+    <i class="bi bi-box-seam"></i>
+    <span>Pedidos</span>
+  </a>
+  <a href="{% url 'cadastrar_produto' %}" title="Novo Produto">
+    <i class="bi bi-plus-circle"></i>
+    <span>Novo</span>
+  </a>
+  <a href="{% url 'admin_produtos' %}" class="active" title="Produtos">
+    <i class="bi bi-grid"></i>
+    <span>Produtos</span>
+  </a>
+</nav>
+
 {% endblock %}
 
 {% block extra_css %}

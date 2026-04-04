@@ -207,14 +207,11 @@
 
   <div class="admin-content">
 
-    <!-- Cabeçalho compacto -->
-    <div style="display:flex; align-items:center; gap:14px; margin-bottom:1.6rem;">
-     
-      <div>
-        <h1 class="admin-title" style="margin-bottom:0;">
-          {% if produto_edit %}Editar Produto{% else %}Novo Produto{% endif %}
-        </h1>
-      </div>
+    <!-- Cabeçalho centralizado -->
+    <div style="text-align:center; margin-bottom:1.6rem;">
+      <h1 class="admin-title" style="margin-bottom:0;">
+        {% if produto_edit %}Editar Produto{% else %}Novo Produto{% endif %}
+      </h1>
     </div>
 
     {% if messages %}
@@ -319,6 +316,27 @@
     </form>
   </div>
 </div>
+
+<!-- BOTTOM BAR MOBILE -->
+<nav class="admin-bottom-bar visible">
+  <a href="{% url 'produtos_publicos' %}" title="Ver Loja">
+    <i class="bi bi-shop"></i>
+    <span>Loja</span>
+  </a>
+  <a href="{% url 'pedidos' %}" title="Pedidos">
+    <i class="bi bi-box-seam"></i>
+    <span>Pedidos</span>
+  </a>
+  <a href="{% url 'cadastrar_produto' %}" class="active" title="Novo Produto">
+    <i class="bi bi-plus-circle"></i>
+    <span>Novo</span>
+  </a>
+  <a href="{% url 'admin_produtos' %}" title="Produtos">
+    <i class="bi bi-grid"></i>
+    <span>Produtos</span>
+  </a>
+</nav>
+
 {% endblock %}
 
 {% block extra_js %}

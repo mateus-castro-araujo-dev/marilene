@@ -221,7 +221,7 @@
         <div class="detail-card">
           <div class="detail-card-header">
             <span class="detail-card-title"><i class="bi bi-bag"></i> Itens do Pedido</span>
-            <span style="font-size:0.78rem; color:var(--text-muted);">{{ pedido.itens.count }} item{% if pedido.itens.count != 1 %}ns{% endif %}</span>
+            <span style="font-size:0.78rem; color:var(--text-muted);">{{ pedido.itens.count }} item{{ pedido.itens.count|pluralize }}</span>
           </div>
           <table class="items-table">
             <thead>

@@ -112,13 +112,13 @@
               {% endif %}
             </td>
             <td>
-              <div style="font-size:0.85rem; color:var(--text-secondary);">
-                {{ pedido.itens.count }} item{% if pedido.itens.count != 1 %}ns{% endif %}
+              <div style="font-size:0.85rem; color:var(--text-secondary); white-space:nowrap;">
+                {{ pedido.itens.count }} {% if pedido.itens.count == 1 %}item{% else %}itens{% endif %}
               </div>
             </td>
             <td class="cell-num">
               <span style="font-weight:700; background:linear-gradient(135deg,var(--pink-400),var(--purple-400)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">
-                R$ {{ pedido.total|floatformat:2 }}
+                {{ pedido.total|floatformat:2 }}
               </span>
             </td>
             <td>
@@ -186,10 +186,36 @@
 
   </div>
 </div>
+
+<!-- BOTTOM BAR MOBILE -->
+<nav class="admin-bottom-bar visible">
+  <a href="{% url 'produtos_publicos' %}" title="Ver Loja">
+    <i class="bi bi-shop"></i>
+    <span>Loja</span>
+  </a>
+  <a href="{% url 'pedidos' %}" class="active" title="Pedidos">
+    <i class="bi bi-box-seam"></i>
+    <span>Pedidos</span>
+  </a>
+  <a href="{% url 'cadastrar_produto' %}" title="Novo Produto">
+    <i class="bi bi-plus-circle"></i>
+    <span>Novo</span>
+  </a>
+  <a href="{% url 'admin_produtos' %}" title="Produtos">
+    <i class="bi bi-grid"></i>
+    <span>Produtos</span>
+  </a>
+</nav>
+
 {% endblock %}
 
 {% block extra_css %}
 <style>
   .filter-btn { text-decoration: none !important; }
+
+  .cell-actions .btn-edit {
+    min-width: 64px;
+    justify-content: center;
+  }
 </style>
 {% endblock %}
